@@ -49,6 +49,9 @@ the backend.
 - While availability is being checked, the toggle is disabled.
 - The toggle remains disabled when the selected metadata UUID is not found in
   Datafeeder.
+- For a database import in copy mode, the toggle also remains disabled when
+  its final table does not exist in the source Datafeeder. The backend repeats
+  this validation before starting any destination write.
 - Enabling the toggle forces **Metadata**, **Layers** and **Styles** on and
   disables all three toggles because every synchronization option is mandatory
   for a Datafeeder import.
@@ -80,6 +83,7 @@ Possible actions are:
 | --- | --- |
 | `no_dataset` | The metadata UUID is not registered in the source Datafeeder. |
 | `no_table` | The import type does not require a table, or no final table is defined. |
+| `missing_source_table` | A database import in copy mode has no existing final table; synchronization is rejected. |
 | `copy_table` | The table must be streamed to the destination. |
 | `reuse_table` | The table already exists and is not attached to another dataset. |
 | `conflict` | The table is already used by another dataset; the copy is rejected. |
@@ -94,6 +98,14 @@ state, Maelstro keeps this order:
 2. Reuse the destination table or stream it from the source Datafeeder.
 3. Call the destination Datafeeder import endpoint with
    `copy_recurrence: true`.
+
+The destination import retains the source recurrence. Datafeeder validates that
+the schedule uses a supported recurrence preset and that the import type can be
+scheduled on the destination.
+
+Maelstro requests permission-rule migration. Read and write rules are retained,
+while public publication rules are excluded; the imported dataset therefore
+starts unpublished on the destination.
 
 Table contents are streamed in chunks through Maelstro and are not loaded
 entirely into memory. The upload uses an extended timeout because Datafeeder

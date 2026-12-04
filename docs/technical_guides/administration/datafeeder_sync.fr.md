@@ -50,6 +50,9 @@ backend.
   désactive `copy_data`.
 - Pendant la vérification de disponibilité, le bouton est désactivé.
 - Il reste désactivé si l'UUID sélectionné n'est pas trouvé dans Datafeeder.
+- Pour un import de base de données en mode copie, il reste également désactivé
+  si la table finale n'existe pas dans le Datafeeder source. Le backend répète
+  cette validation avant toute écriture sur la destination.
 - Son activation force **Metadata**, **Layers** et **Styles** à on et verrouille
   les trois boutons, car toutes les options de synchronisation sont obligatoires
   pour un import Datafeeder.
@@ -79,6 +82,7 @@ d'administration Datafeeder source et destination et présente :
 | --- | --- |
 | `no_dataset` | L'UUID n'est pas enregistré dans le Datafeeder source. |
 | `no_table` | Le type d'import ne nécessite pas de table, ou aucune table finale n'est définie. |
+| `missing_source_table` | Un import de base de données en mode copie ne possède pas de table finale existante ; la synchronisation est refusée. |
 | `copy_table` | La table doit être transférée vers la destination. |
 | `reuse_table` | La table existe et n'est associée à aucun autre jeu. |
 | `conflict` | La table est utilisée par un autre jeu ; la copie est refusée. |
@@ -92,6 +96,14 @@ Maelstro respecte cet ordre :
 1. copie de la métadonnée dans le GeoNetwork destination ;
 2. réutilisation ou transfert de la table Datafeeder ;
 3. appel de l'import Datafeeder destination avec `copy_recurrence: true`.
+
+L'import destination conserve la récurrence source. Datafeeder vérifie que la
+planification utilise un preset de récurrence pris en charge et que le type
+d'import peut être planifié sur la destination.
+
+Maelstro demande la migration des règles d'accès. Les règles de lecture et
+d'écriture sont conservées, tandis que les règles de publication publique sont
+exclues ; le jeu importé démarre donc non publié sur la destination.
 
 La table est transmise par blocs à travers Maelstro sans être chargée
 entièrement en mémoire. L'envoi utilise un timeout étendu, car Datafeeder répond
