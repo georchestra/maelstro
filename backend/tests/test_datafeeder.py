@@ -1,5 +1,13 @@
+import pytest
+
+from maelstro.common.exceptions import ParamError
 from maelstro.common.types import Credentials
-from maelstro.core.datafeeder import ADMIN_PATH, DatafeederManager
+from maelstro.core.datafeeder import (
+    ADMIN_PATH,
+    DATABASE_FINAL_TABLE_MISSING,
+    DatafeederClient,
+    DatafeederManager,
+)
 from maelstro.core.operations import LogCollectionHandler
 
 
@@ -131,3 +139,74 @@ def test_copy_is_resumable_when_dataset_was_already_imported(
 
     assert manager.copy("metadata-id") == "Datafeeder dataset already imported"
     assert requests_mock.call_count == 3
+
+
+def test_database_copy_requires_an_existing_final_table(requests_mock):
+    source_url = "https://source.example/datafeeder-backend"
+    link = {"id": "link-id", "metadata_id": "metadata-id"}
+    exported = {
+        **link,
+        "source_import_type": "database",
+        "final_table_name": "roads",
+        "integrity_organization": "PSC",
+    }
+    requests_mock.get(f"{source_url}/{ADMIN_PATH}/by-metadata/metadata-id", json=link)
+    requests_mock.get(f"{source_url}/{ADMIN_PATH}/link-id/export", json=exported)
+    requests_mock.get(
+        f"{source_url}/{ADMIN_PATH}/data/PSC/roads",
+        json={"exists": False, "used_by": None},
+    )
+
+    availability = DatafeederClient(
+        {
+            "url": source_url,
+            "auth": None,
+            "verifytls": True,
+        },
+        LogCollectionHandler(),
+    ).availability("metadata-id")
+
+    assert availability.found is True
+    assert availability.import_type == "database"
+    assert availability.table_name == "roads"
+    assert availability.eligible is False
+    assert availability.ineligible_reason == DATABASE_FINAL_TABLE_MISSING
+
+
+def test_database_copy_is_rejected_when_final_table_is_missing(
+    monkeypatch, requests_mock
+):
+    source_url = "https://source.example/datafeeder-backend"
+    target_url = "https://target.example/datafeeder-backend"
+    monkeypatch.setattr(
+        "maelstro.core.datafeeder.config.get_datafeeder_access_info",
+        lambda is_src, _instance_id: {
+            "url": source_url if is_src else target_url,
+            "auth": None,
+            "verifytls": True,
+        },
+    )
+    link = {"id": "link-id", "metadata_id": "metadata-id"}
+    requests_mock.get(f"{source_url}/{ADMIN_PATH}/by-metadata/metadata-id", json=link)
+    requests_mock.get(
+        f"{source_url}/{ADMIN_PATH}/link-id/export",
+        json={
+            **link,
+            "source_import_type": "database",
+            "final_table_name": "roads",
+            "integrity_organization": "PSC",
+        },
+    )
+    requests_mock.get(
+        f"{source_url}/{ADMIN_PATH}/data/PSC/roads",
+        json={"exists": False, "used_by": None},
+    )
+
+    manager = DatafeederManager("source", "target", LogCollectionHandler())
+
+    with pytest.raises(ParamError) as error:
+        manager.copy("metadata-id")
+    assert error.value.details.err == DATABASE_FINAL_TABLE_MISSING
+    assert not any(
+        request.url.startswith(target_url) for request in requests_mock.request_history
+    )

@@ -19,7 +19,7 @@ from fastapi.responses import PlainTextResponse
 from maelstro.config import app_config as config
 from maelstro.metadata import Meta
 from maelstro.core import CopyManager
-from maelstro.core.datafeeder import ADMIN_PATH, DatafeederClient
+from maelstro.core.datafeeder import DatafeederClient
 from maelstro.middleware import setup_middleware
 from maelstro.logging.psql_logger import (
     setup_db_logging,
@@ -183,21 +183,10 @@ def get_source_datafeeder_availability(
     if info is None:
         return DatafeederAvailability(configured=False, found=False)
 
-    response = DatafeederClient(
+    availability = DatafeederClient(
         info, request.state.geo_handler.log_handler
-    ).request(
-        "GET",
-        f"{ADMIN_PATH}/by-metadata/{metadata_uuid}",
-        allow_not_found=True,
-    )
-    if response.status_code == 404:
-        return DatafeederAvailability(configured=True, found=False)
-
-    return DatafeederAvailability(
-        configured=True,
-        found=True,
-        integrity_link_id=str(response.json()["id"]),
-    )
+    ).availability(metadata_uuid)
+    return availability
 
 
 @app.get(

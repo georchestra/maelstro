@@ -141,6 +141,13 @@ class CopyManager:
         self.include_layers = include_layers
         self.include_styles = include_styles
 
+        datafeeder_manager = None
+        if include_datafeeder:
+            datafeeder_manager = DatafeederManager(
+                self.src_name, self.dst_name, self.geo_hnd.log_handler
+            )
+            datafeeder_manager.validate(self.uuid)
+
         if self.uuid:
             zipdata = self.gn_src.get_record_zip(self.uuid).read()
             self.meta = Meta(zipdata)
@@ -207,9 +214,8 @@ class CopyManager:
         else:
             summary = "copy_successful"
         if include_datafeeder:
-            datafeeder_summary = DatafeederManager(
-                self.src_name, self.dst_name, self.geo_hnd.log_handler
-            ).copy(self.uuid)
+            assert datafeeder_manager is not None
+            datafeeder_summary = datafeeder_manager.copy(self.uuid)
             summary = f"{summary}; {datafeeder_summary}"
         return summary
 

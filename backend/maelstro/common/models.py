@@ -52,6 +52,10 @@ class DatafeederAvailability(BaseModel):
     configured: bool
     found: bool
     integrity_link_id: str | None = None
+    import_type: str | None = None
+    table_name: str | None = None
+    eligible: bool = False
+    ineligible_reason: str | None = None
 
 
 class DestinationsResponseElement(BaseModel):
@@ -111,6 +115,8 @@ class DatafeederPreview(BaseModel):
     action: str | None = None
     table_exists: bool = False
     used_by: str | None = None
+    eligible: bool = False
+    ineligible_reason: str | None = None
 
 
 class CopyPreview(BaseModel):
