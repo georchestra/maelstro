@@ -175,7 +175,7 @@ class DatafeederManager:
                             if rule.get("group_name") != "*"
                         ],
                     },
-                    "copy_recurrence": False,
+                    "copy_recurrence": True,
                     "copy_rules": True,
                 },
                 timeout=UPLOAD_TIMEOUT,

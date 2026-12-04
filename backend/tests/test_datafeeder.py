@@ -92,7 +92,7 @@ def test_preview_and_streamed_copy(monkeypatch, requests_mock):
                 },
             ],
         },
-        "copy_recurrence": False,
+        "copy_recurrence": True,
         "copy_rules": True,
     }
 
