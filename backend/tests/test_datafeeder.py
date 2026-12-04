@@ -30,7 +30,17 @@ def test_preview_and_streamed_copy(monkeypatch, requests_mock):
                 "rule_type": "DATA",
                 "rule_value": "READ",
                 "group_name": "EDITORS",
-            }
+            },
+            {
+                "rule_type": "METADATA",
+                "rule_value": "WRITE",
+                "group_name": "PSC",
+            },
+            {
+                "rule_type": "DATA",
+                "rule_value": "READ",
+                "group_name": "*",
+            },
         ],
     }
     requests_mock.get(f"{source_url}/{ADMIN_PATH}/by-metadata/metadata-id", json=link)
@@ -67,7 +77,21 @@ def test_preview_and_streamed_copy(monkeypatch, requests_mock):
         request for request in requests_mock.request_history if request.method == "POST"
     )
     assert import_request.json() == {
-        "link": exported,
+        "link": {
+            **exported,
+            "rules": [
+                {
+                    "rule_type": "DATA",
+                    "rule_value": "READ",
+                    "group_name": "EDITORS",
+                },
+                {
+                    "rule_type": "METADATA",
+                    "rule_value": "WRITE",
+                    "group_name": "PSC",
+                },
+            ],
+        },
         "copy_recurrence": False,
         "copy_rules": True,
     }

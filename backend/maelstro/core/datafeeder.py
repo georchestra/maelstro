@@ -167,7 +167,14 @@ class DatafeederManager:
                 "POST",
                 f"{ADMIN_PATH}/import",
                 json={
-                    "link": exported,
+                    "link": {
+                        **exported,
+                        "rules": [
+                            rule
+                            for rule in exported.get("rules", [])
+                            if rule.get("group_name") != "*"
+                        ],
+                    },
                     "copy_recurrence": False,
                     "copy_rules": True,
                 },
