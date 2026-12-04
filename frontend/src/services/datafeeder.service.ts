@@ -2,6 +2,10 @@ export type DatafeederIntegrityLink = {
   configured: boolean
   found: boolean
   integrity_link_id: string | null
+  import_type: string | null
+  table_name: string | null
+  eligible: boolean
+  ineligible_reason: string | null
 }
 
 export const datafeederService = {

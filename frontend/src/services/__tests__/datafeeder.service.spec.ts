@@ -13,6 +13,10 @@ describe('datafeederService', () => {
           configured: true,
           found: true,
           integrity_link_id: 'integrity-link-id',
+          import_type: 'file',
+          table_name: 'roads',
+          eligible: true,
+          ineligible_reason: null,
         }),
         { status: 200 },
       ),
@@ -24,18 +28,46 @@ describe('datafeederService', () => {
       configured: true,
       found: true,
       integrity_link_id: 'integrity-link-id',
+      import_type: 'file',
+      table_name: 'roads',
+      eligible: true,
+      ineligible_reason: null,
     })
     expect(fetchMock).toHaveBeenCalledWith(
       '/maelstro-backend/sources/local%20source/datafeeder/metadata%20uuid',
     )
   })
 
-  it('returns null when the dataset is not managed by Datafeeder', async () => {
+  it('returns an ineligible database dataset so the UI can explain the issue', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
-        JSON.stringify({ configured: true, found: false, integrity_link_id: null }),
+        JSON.stringify({
+          configured: true,
+          found: true,
+          integrity_link_id: 'integrity-link-id',
+          import_type: 'database',
+          table_name: 'roads',
+          eligible: false,
+          ineligible_reason: 'database_final_table_missing',
+        }),
         { status: 200 },
       ),
+    )
+
+    await expect(
+      datafeederService.findByMetadataUuid('source', 'metadata-uuid'),
+    ).resolves.toMatchObject({
+      found: true,
+      eligible: false,
+      ineligible_reason: 'database_final_table_missing',
+    })
+  })
+
+  it('returns null when the dataset is not managed by Datafeeder', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ configured: true, found: false, integrity_link_id: null }), {
+        status: 200,
+      }),
     )
 
     await expect(

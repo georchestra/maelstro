@@ -73,4 +73,34 @@ describe('FormView', () => {
     expect(datafeederToggle.props('disabled')).toBe(true)
     expect(wrapper.text()).toContain('Datafeeder is not configured for the selected destination')
   })
+
+  it('disables Datafeeder when a database final table is missing', async () => {
+    const wrapper = mount(FormView)
+    const vm = wrapper.vm as unknown as {
+      datafeederIntegrityLink: {
+        configured: boolean
+        found: boolean
+        integrity_link_id: string
+        import_type: string
+        table_name: string
+        eligible: boolean
+        ineligible_reason: string
+      } | null
+    }
+
+    vm.datafeederIntegrityLink = {
+      configured: true,
+      found: true,
+      integrity_link_id: 'integrity-link-id',
+      import_type: 'database',
+      table_name: 'roads',
+      eligible: false,
+      ineligible_reason: 'database_final_table_missing',
+    }
+    await nextTick()
+
+    const datafeederToggle = wrapper.findAllComponents(ToggleSwitch)[0]
+    expect(datafeederToggle.props('disabled')).toBe(true)
+    expect(wrapper.text()).toContain('The database final table is not available in Datafeeder')
+  })
 })

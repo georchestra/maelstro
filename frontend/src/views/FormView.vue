@@ -303,7 +303,12 @@ const success = computed(() => {
             id="copy_data"
             placeholder=""
             v-model="parameters.copy_data"
-            :disabled="checkingDatafeeder || !destinationHasDatafeeder || !datafeederIntegrityLink"
+            :disabled="
+              checkingDatafeeder ||
+              !destinationHasDatafeeder ||
+              !datafeederIntegrityLink ||
+              !datafeederIntegrityLink.eligible
+            "
           />
           <Message v-if="!destinationHasDatafeeder" severity="warn">
             {{ $t('Datafeeder is not configured for the selected destination') }}
@@ -311,7 +316,15 @@ const success = computed(() => {
           <Message v-else-if="checkingDatafeeder" severity="secondary">
             {{ $t('Checking Datafeeder availability') }}
           </Message>
-          <Message v-else-if="datafeederIntegrityLink" severity="success">
+          <Message
+            v-else-if="
+              datafeederIntegrityLink?.ineligible_reason === 'database_final_table_missing'
+            "
+            severity="warn"
+          >
+            {{ $t('The database final table is not available in Datafeeder') }}
+          </Message>
+          <Message v-else-if="datafeederIntegrityLink?.eligible" severity="success">
             {{ $t('Dataset found in Datafeeder') }}
           </Message>
           <Message v-else-if="selectedDataset" severity="warn">
