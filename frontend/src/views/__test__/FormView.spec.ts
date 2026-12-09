@@ -1,12 +1,14 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import FormView from '../FormView.vue'
 import { useConfigStore } from '@/stores/config.store'
 import { ToggleSwitch } from 'primevue'
 import { nextTick } from 'vue'
+import { synchronizeService } from '@/services/synchronize.service'
 
 describe('FormView', () => {
   beforeEach(() => {
+    vi.restoreAllMocks()
     const configStore = useConfigStore()
     configStore.sources = [
       { name: 'src', url: 'https://localhost/geonetwork/', has_datafeeder: true },
@@ -102,5 +104,36 @@ describe('FormView', () => {
     const datafeederToggle = wrapper.findAllComponents(ToggleSwitch)[0]
     expect(datafeederToggle.props('disabled')).toBe(true)
     expect(wrapper.text()).toContain('The database final table is not available in Datafeeder')
+  })
+
+  it('shows preview errors without opening the confirmation step', async () => {
+    const configStore = useConfigStore()
+    configStore.sources[0].has_datafeeder = false
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.spyOn(synchronizeService, 'getCopyPreview').mockRejectedValue(
+      new Error('Preview failed with HTTP 500'),
+    )
+    const wrapper = mount(FormView)
+    const vm = wrapper.vm as unknown as {
+      selectedDataset: {
+        uuid: string
+        resourceTitleObject: { default: string }
+        resourceAbstractObject: { default: string }
+      }
+      confirmation: boolean
+      onFormSubmit: () => Promise<void>
+    }
+    vm.selectedDataset = {
+      uuid: 'metadata-uuid',
+      resourceTitleObject: { default: 'Test dataset' },
+      resourceAbstractObject: { default: 'Test dataset description' },
+    }
+
+    await vm.onFormSubmit()
+    await nextTick()
+
+    expect(vm.confirmation).toBe(false)
+    expect(wrapper.text()).toContain('Unable to load synchronization preview')
+    expect(wrapper.text()).toContain('Preview failed with HTTP 500')
   })
 })

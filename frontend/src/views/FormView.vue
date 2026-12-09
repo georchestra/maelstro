@@ -110,6 +110,7 @@ const copyPreview = ref<CopyPreview>({
 })
 
 const copyResponse = ref<CopyResponse | null>(null)
+const previewError = ref<string | null>(null)
 
 const synchronizeParams = computed(
   () =>
@@ -121,6 +122,7 @@ const synchronizeParams = computed(
 
 const onFormSubmit = async () => {
   errors.value = {}
+  previewError.value = null
   if (!selectedDataset.value?.uuid) {
     errors.value.metadataUuid = t('Dataset is mandatory')
   }
@@ -135,6 +137,9 @@ const onFormSubmit = async () => {
     copyPreview.value = await synchronizeService.getCopyPreview(synchronizeParams.value)
   } catch (error) {
     console.error(error)
+    previewError.value =
+      error instanceof Error ? error.message : t('Unexpected synchronization preview error')
+    return
   }
 
   confirmation.value = true
@@ -361,6 +366,9 @@ const success = computed(() => {
           </FormField>
         </div>
         <Button type="submit" :label="$t('Synchronize')" class="mt-5" />
+        <Message v-if="previewError" severity="error" :closable="false">
+          {{ $t('Unable to load synchronization preview') }}: {{ previewError }}
+        </Message>
       </Form>
     </div>
 

@@ -48,5 +48,7 @@
   "Planned action:": "Action prévue :",
   "Synchronization completed successfully": "Synchronisation terminée avec succès",
   "Synchronization failed": "Échec de la synchronisation",
-  "Unexpected synchronization error": "Erreur de synchronisation inattendue"
+  "Unexpected synchronization error": "Erreur de synchronisation inattendue",
+  "Unable to load synchronization preview": "Impossible de charger l’aperçu de la synchronisation",
+  "Unexpected synchronization preview error": "Erreur inattendue lors de l’aperçu de la synchronisation"
 }
